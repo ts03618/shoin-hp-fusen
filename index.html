@@ -26,6 +26,7 @@ button,select,textarea,input{font:inherit;color:inherit}button{cursor:pointer}
 #p .go{width:100%;min-height:50px;border:0;background:var(--n);color:#fff;font-weight:700;font-size:18px;border-radius:4px;margin-top:12px}#p .go{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 6px var(--c,#ffe87a)}#p .go:disabled{opacity:.5}
 #p .bd{font-size:18px;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}#p .by{font-size:13px;opacity:.8;margin:0}
 #p .rp{border-top:1px solid rgba(23,48,74,.3);padding:8px 0;margin:0}#p .rp p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#mn{position:absolute;z-index:6;display:flex;box-shadow:0 8px 24px rgba(10,30,50,.4);border-radius:6px;overflow:hidden}#mn button{min-height:54px;padding:6px 18px;border:0;font-weight:700;font-size:17px;white-space:nowrap}#mn button:first-child{background:#c23121;color:#fff}#mn button:last-child{background:var(--y)}
 #p .ac{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#p .ac button{min-height:44px;border:0;background:rgba(255,255,255,.75);border-radius:4px;padding:0 13px;font-weight:700}
 #p .er{color:#a51608;font-weight:700;margin:8px 0 0}
 #l{width:330px;flex:none;background:#fff;overflow:auto;padding:12px 14px 40px}#l h2{font-size:18px;margin:4px 0 8px}#l .tb{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}#l .tb button{min-height:44px;border:0;background:#e6edf1;border-radius:4px;padding:0 12px;font-weight:700}#l .tb .on{background:var(--n);color:#fff}
@@ -38,7 +39,7 @@ button,select,textarea,input{font:inherit;color:inherit}button{cursor:pointer}
 </style></head><body>
 <div id="bar"><b class="t">HPに付箋をはる</b><select id="pg" aria-label="ページをえらぶ"></select>
 <div id="mode"><button id="m1" class="on">付箋をはる</button><button id="m0">HPをさわる</button></div><button id="al">全体にはる</button><button id="sz">付箋を小さく</button><span class="sp"></span><span id="st" role="status"></span><button id="qb">質問に答える</button><button id="lb">一覧</button><button id="hb">つかい方</button></div>
-<div id="wrap"><iframe id="hp" title="ホームページ"></iframe><div id="hint" hidden></div><aside id="l" hidden aria-label="付箋の一覧"></aside><section id="p" hidden aria-label="付箋"></section></div>
+<div id="wrap"><iframe id="hp" title="ホームページ"></iframe><div id="hint" hidden></div><aside id="l" hidden aria-label="付箋の一覧"></aside><div id="mn" hidden></div><section id="p" hidden aria-label="付箋"></section></div>
 <div id="in" hidden><div><h1>気になる所を押して、付箋をはってください。</h1><p>文を直してもらう必要はありません。<b>「どう直してほしいか」だけ、ひとことで</b>大丈夫です。直すのは、こちらでします。</p><ol><li>文でも、写真でも、何もない所でも、好きな所を押す</li><li>「長い」「デザインを変えたい」などを押す</li><li>あれば、ひとこと書く</li><li>はる。みんなの画面にも出ます</li></ol><label for="nm0">お名前（あとから見て分かれば、名字だけでも）</label><input id="nm0" autocomplete="name" maxlength="20"><button id="st0">はじめる</button><small>生徒の名前や、だれのことか分かる内容は書かないでください。<br>赤い「質問」は、こちらから聞きたいことです。<br><a href="tsukaikata.html" target="_blank" style="font-weight:700">絵で見る、つかい方</a></small></div></div>
 <script src="config.js"></script>
 <script>
@@ -97,16 +98,23 @@ const pick=t=>{let e=t.nodeType===1?t:t.parentElement;const s=e.closest('svg');i
 $('hp').onload=()=>{doc=$('hp').contentDocument;if(!doc||!doc.body)return;const f=(doc.location.pathname.split('/').pop()||'').replace('.html','');if(PG.some(p=>p.f===f)){page=f;$('pg').value=f}
  const h=doc.createElement('div');h.id='fusen-layer';h.style.cssText='position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000';doc.documentElement.append(h);const r=h.attachShadow({mode:'open'});const st=doc.createElement('style');st.textContent=CSS;lay=doc.createElement('div');r.append(st,lay);
  doc.defaultView.addEventListener('click',e=>{if(e.composedPath().includes(h))return;const a=e.target.closest&&e.target.closest('a[href]');
-  if(!mode){if(a){const u=a.getAttribute('href');let m=u.match(/^#pg-([a-z0-9]+)-(.*)$/)||u.match(/^([a-z0-9]+)\.html(?:#(.*))?$/);if(!m&&/^%E3|サンプル5/.test(u))m=[0,'index',u.split('#')[1]||''];if(m){e.preventDefault();e.stopImmediatePropagation();go(m[1],m[2])}else if(/^(https?|tel|mailto):/.test(u))a.target='_blank'}return}
-  e.preventDefault();e.stopImmediatePropagation();const t=pick(e.target);pend={page,...at(t,e.clientX,e.clientY)};open=null;wide(t)?dot(e.clientX,e.clientY):box(t);$('hint').hidden=true;form()},true);
+  if(!mode||pass){if(a){const u=a.getAttribute('href'),m=dest(a);if(m){e.preventDefault();e.stopImmediatePropagation();go(m[1],m[2])}else if(/^(https?|tel|mailto):/.test(u))a.target='_blank'}return}
+  e.preventDefault();e.stopImmediatePropagation();shutM();ctl=e.target.closest&&e.target.closest('a[href],button,summary,[role=tab]');const t=pick(e.target);pend={page,...at(t,e.clientX,e.clientY)};open=null;wide(t)?dot(e.clientX,e.clientY):box(t);$('hint').hidden=true;const cx=e.clientX,cy=e.clientY,nt=()=>{form();beside(cx,cy)};if(ctl&&ctl.type!=='submit'){$('p').hidden=true;const hold=pend;menu(ctl,cx,cy,()=>{pend=hold;nt()})}else nt()},true);
+ doc.addEventListener('scroll',()=>{if(!$('mn').hidden){shutM();if($('p').hidden){pend=null;box(null)}}},true);
  doc.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true);
  doc.addEventListener('mouseover',e=>{if(mode&&!pend&&!e.composedPath().includes(h)&&matchMedia('(hover:hover)').matches){const q=pick(e.target);box(wide(q)?null:q)}},true);
  cur();draw();if(jump){const j=jump;jump=null;setTimeout(()=>see(j),350)}};
+let ctl=null,pass=0;
+const dest=a=>{const u=a.getAttribute('href')||'';return u.match(/^#pg-([a-z0-9]+)-(.*)$/)||u.match(/^([a-z0-9]+)\.html(?:#(.*))?$/)||(/^%E3|サンプル5/.test(u)?[0,'index',u.split('#')[1]||'']:null)};
+const near=(b,x,y,gap)=>{const w=$('wrap').clientWidth,h=$('wrap').clientHeight,bw=b.offsetWidth,bh=b.offsetHeight;let l=x+gap;if(l+bw>w-10)l=x-gap-bw;if(l<8)l=Math.max(8,Math.min(x-bw/2,w-bw-8));b.style.left=l+'px';b.style.right='auto';b.style.top=Math.max(8,Math.min(y,h-bh-8))+'px'};
+function beside(x,y){const p=$('p');if(innerWidth<=820||x==null){p.style.left=p.style.right=p.style.top='';return}near(p,x,y-70,34)}
+const shutM=()=>{$('mn').hidden=true;ctl=null};
+function menu(c,x,y,note){const m=c.tagName==='A'&&dest(c),b=$('mn');b.replaceChildren(el('button',{on(){shutM();shut();pass=1;try{c.click()}finally{pass=0}}},m&&m[1]!==page?'開く →':'押す'),el('button',{on(){shutM();note()}},'付箋をはる'));b.hidden=false;near(b,x,y+16,-Math.min(60,x-8));}
 let jump=null;function go(f,h,id){if(f==='all')f=page;if(id)jump=id;if(f===page&&doc&&doc.readyState==='complete'&&!h){if(jump){const j=jump;jump=null;see(j)}return}shut();lay=null;page=f;$('pg').value=f;$('hp').src='hp/'+f+'.html'+(h?'#'+h:'')}
 function see(id){const n=notes.find(x=>x.id===id);if(!n)return;const e=find(n);if(n.quote===ALL||n.quote===ALH)doc.defaultView.scrollTo({top:0,behavior:'instant'});if(e){for(let d=e;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;const v=vis(e);if(v){const r=v.getBoundingClientRect(),w=doc.defaultView;w.scrollTo({top:r.top+w.scrollY-w.innerHeight*(innerWidth>820?.4:.18),behavior:'instant'});box(v)}}show(id);if(e)setTimeout(()=>{const v=vis(e);if(v&&open===id)box(v);draw()},700)}
 const cur=()=>{if(doc)doc.documentElement.style.cursor=mode?'crosshair':''};
 /* ---- 貼る・見る ---- */
-const shut=()=>{$('p').hidden=true;pend=null;open=null;box(null);draw()};
+const shut=()=>{$('mn').hidden=true;$('p').hidden=true;pend=null;open=null;box(null);draw()};
 const X=()=>el('button',{className:'x',on:shut,'aria-label':'とじる'},'×');
 const nameBox=()=>{const i=el('input',{id:'nm',value:name,maxLength:20,autocomplete:'name'});i.oninput=()=>{name=i.value.trim();LS.s('name',name)};return[el('label',{htmlFor:'nm'},'お名前'),i]};
 const fail=(p,b,e)=>{b.disabled=false;b.textContent=b._t;let m=p.querySelector('.er');if(!m)p.append(m=el('p',{className:'er'}));m.textContent=e&&e.message==='key'?'URLがちがうようです。もらったURLを、もう一度開いてください。':'送れませんでした。書いたものは残っています。もう一度押してください。'};
@@ -124,7 +132,7 @@ function show(id){const n=notes.find(x=>x.id===id);if(!n){shut();return}const p=
   q?null:el('div',{className:'ac'},el('button',{disabled:me.includes(id),on(){me.push(id);LS.s('like',JSON.stringify(me));act('like',id,id)}},'わたしも'+(n.like?' '+n.like:'')),el('button',{on:()=>act('done',id,id)},n.done?'「直した」をもどす':'直した'),ok?el('button',{on:()=>act('del',id)},'消す'):null),
   q&&nx&&reps(id).length?el('button',{className:'go nx',on:()=>go(nx.page,'',nx.id)},'つぎの質問へ'):null,
   c.children.length?c:null,el('label',{htmlFor:'tx'},q?'ひとこと（なくても大丈夫）':'返事'),t,...nameBox(),b,q&&nx&&!reps(id).length?el('div',{className:'ac'},el('button',{on:()=>go(nx.page,'',nx.id)},'分からないので、つぎの質問へ')):null);
- if(!q&&!n.body)p.querySelector('.bd')?.remove();p.hidden=false;p.scrollTop=0;draw()}
+ if(!q&&!n.body)p.querySelector('.bd')?.remove();p.hidden=false;p.scrollTop=0;const s=doc&&(n.page===page||n.page==='all')&&spot(n);if(s){const w=doc.defaultView,y=s.y-w.scrollY;y>-80&&y<w.innerHeight?beside(s.x-w.scrollX+(q?10:150),y+60):beside()}else beside();draw()}
 async function act(a,id,back){try{await send({a,id});back?show(back):shut()}catch(e){hint('うまくいきませんでした。もう一度ためしてください')}}
 /* ---- 質問・一覧 ---- */
 const qs=()=>{const o=f=>{const i=PG.findIndex(p=>p.f===f);return i<0?99:i};return top_().filter(n=>n.kind==='質問').sort((a,b)=>o(a.page)-o(b.page)||a.ord-b.ord)};
@@ -139,7 +147,7 @@ $('lb').onclick=()=>{$('l').hidden=!$('l').hidden;list();draw()};
 let ht;function hint(t){const h=$('hint');h.textContent=t;h.hidden=false;clearTimeout(ht);ht=setTimeout(()=>h.hidden=true,3600)}
 function setM(m){mode=m;$('m1').className=m?'on':'';$('m0').className=m?'':'on';box(null);cur();hint(m?'気になる所を、押してください':'ボタンや目次が、本物のように動きます')}
 $('m1').onclick=()=>setM(1);$('m0').onclick=()=>{shut();setM(0)};
-$('al').onclick=()=>{if(!doc)return;open=null;pend={page,path:'',quote:ALL,fx:0,fy:0};box(null);form();draw()};
+$('al').onclick=()=>{if(!doc)return;shutM();open=null;pend={page,path:'',quote:ALL,fx:0,fy:0};box(null);form();beside();draw()};
 $('hb').onclick=()=>window.open('tsukaikata.html','_blank');
 $('sz').onclick=()=>{big=!big;$('sz').textContent=big?'付箋を小さく':'付箋を大きく';draw()};
 PG.forEach(p=>$('pg').append(el('option',{value:p.f},p.n)));$('pg').onchange=()=>go($('pg').value);
